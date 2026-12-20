@@ -10,7 +10,7 @@ const AppProviders: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   return (
     <TooltipProvider>
-      <div className="app-summer relative h-[100dvh] w-full overflow-hidden bg-[rgb(248,245,240)] font-sans text-slate-900">
+      <div className="app-summer relative h-[100dvh] w-full overflow-hidden bg-white font-sans text-slate-900">
         <AuthRoute header={<AppHeaderBar />}>
           <div className="min-h-0 flex-1">{children}</div>
         </AuthRoute>

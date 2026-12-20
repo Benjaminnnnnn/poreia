@@ -149,12 +149,12 @@ const images = Object.fromEntries(
 export default function Demo() {
   const [trip, setTrip] = useState(kyoto);
   return (
-    <div className="h-full bg-[#262520] pt-20">
+    <div className="h-full bg-white pt-[66px] min-[741px]:pt-20">
       <DayGuide
         itinerary={trip}
         images={images}
         onUpdate={setTrip}
-        actions={<span>Sample trip · Resets on reload</span>}
+        actions={<span>Sample trip · Changes reset on reload</span>}
       />
     </div>
   );

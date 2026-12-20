@@ -31,9 +31,11 @@ export const SavedTripCard: React.FC<SavedTripCardProps> = ({
   variant = "full",
   className,
 }) => {
-  const destination = trip.currentItinerary?.destination || trip.title;
+  const destination =
+    trip.currentItinerary?.destination || trip.destination || trip.title;
   const overview =
     trip.currentItinerary?.overview ||
+    trip.overview ||
     (variant === "full"
       ? "Open this itinerary to keep shaping the route."
       : "Open this trip to keep refining the itinerary.");
@@ -96,92 +98,59 @@ export const SavedTripCard: React.FC<SavedTripCardProps> = ({
     );
   }
 
-  // Full variant with cover image
   return (
-    <Surface
-      as="article"
-      variant="glass"
-      padding="none"
-      radius="xl"
-      onClick={onOpen}
+    <article
       className={
         className ||
-        "group relative flex cursor-pointer flex-col overflow-hidden transition-[transform,box-shadow,border-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:border-white/30 hover:shadow-[0_16px_48px_rgba(255,255,255,0.15)]"
+        "group relative overflow-hidden rounded-2xl bg-white text-zinc-900"
       }
     >
+      <button
+        type="button"
+        onClick={onOpen}
+        className="block w-full rounded-2xl pb-4 text-left focus-visible:outline-offset-[-3px]"
+      >
+        <span className="relative block aspect-[16/10] overflow-hidden rounded-2xl bg-orange-50">
+          {coverImage ? (
+            <FadeImage
+              src={coverImage}
+              alt=""
+              className="transition-transform duration-500 motion-safe:group-hover:scale-105"
+            />
+          ) : (
+            <img
+              src="/logo.svg"
+              alt=""
+              className="absolute inset-0 m-auto size-16"
+            />
+          )}
+          <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1.5 text-xs font-medium">
+            {badgeText}
+          </span>
+        </span>
+        <span className="mt-4 flex items-center justify-between gap-3 px-2 text-xl font-semibold tracking-tight">
+          {destination}
+          <ArrowUpRight className="shrink-0" size={18} />
+        </span>
+        <span className="mt-1 block px-2 text-sm text-zinc-600">
+          {metadataLabel} · {stopCountLabel}
+          {metadataSecondary && " · " + metadataSecondary}
+        </span>
+        <span className="mt-2 line-clamp-2 px-2 text-sm leading-5 text-zinc-600">
+          {overview}
+        </span>
+      </button>
       {onDelete && (
-        <Button
+        <button
           type="button"
-          variant="ghost"
-          size="icon"
           aria-label={`Delete ${trip.title}`}
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(e);
-          }}
-          className="absolute right-4 top-4 z-10 rounded-full border border-white/40 bg-white/15 text-white backdrop-blur-lg hover:border-orange-500/60 hover:bg-orange-500/25 hover:text-orange-100"
+          onClick={onDelete}
+          className="absolute right-3 top-3 grid size-10 place-items-center rounded-full bg-white text-zinc-800 shadow-sm hover:text-red-700"
         >
           <Trash2 size={16} />
-        </Button>
+        </button>
       )}
-
-      {/* Cover Image */}
-      <div className="relative h-52 w-full overflow-hidden rounded-[1rem]">
-        {coverImage ? (
-          <FadeImage
-            src={coverImage}
-            alt={destination}
-            className="group-hover:scale-[1.03]"
-          />
-        ) : (
-          <div className="h-full w-full bg-gradient-to-br from-teal-600/20 via-transparent to-orange-600/20" />
-        )}
-
-        <div className="absolute inset-0 bg-gradient-to-b from-black/20 via-transparent to-black/60" />
-
-        <div className="absolute left-4 top-4">
-          <Badge
-            tone="glass"
-            size="md"
-            className="rounded-full border-primary/40 bg-primary text-white backdrop-blur-lg tracking-[0.18em]"
-          >
-            {badgeText}
-          </Badge>
-        </div>
-      </div>
-
-      {/* Glassmorphic Footer */}
-      <div className="relative flex flex-1 flex-col justify-between border-t border-white/15 bg-gradient-to-t from-white/12 to-white/5 px-5 py-5 backdrop-blur-lg">
-        <div className="flex flex-wrap items-center gap-2 text-[0.75rem] font-semibold uppercase tracking-[0.16em] text-white/70">
-          <span>{metadataLabel}</span>
-          {metadataSecondary && (
-            <>
-              <span className="text-white/50">•</span>
-              <span>{metadataSecondary}</span>
-            </>
-          )}
-        </div>
-
-        <h3 className="font-display mt-2 line-clamp-2 text-[1.55rem] leading-[0.96] tracking-[-0.04em] text-white drop-shadow-lg">
-          {destination}
-        </h3>
-
-        <p className="mt-2 line-clamp-2 text-sm leading-5 text-white/80 drop-shadow-sm">
-          {overview}
-        </p>
-
-        <div className="mt-4 flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-white/70">
-            <Clock3 size={14} />
-            {stopCountLabel}
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-[#D97757] transition-transform duration-200 group-hover:translate-x-0.5">
-            Open trip
-            <ArrowUpRight size={15} />
-          </span>
-        </div>
-      </div>
-    </Surface>
+    </article>
   );
 };
 

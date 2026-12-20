@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import dynamic from "next/dynamic";
 import {
   ArrowRightLeft,
@@ -35,19 +36,57 @@ export default function DayGuide({
   const { days, destination, currency } = itinerary;
   const [dayIndex, setDayIndex] = useState(0);
   const [selected, setSelected] = useState("");
+  const reduced = useReducedMotion();
+  const slide = reduced
+    ? { duration: 0 }
+    : { type: "spring" as const, stiffness: 400, damping: 36 };
   const [map, setMap] = useState(false);
   const [panel, setPanel] = useState<"move" | "costs" | null>(null);
-  const [message, setMessage] = useState("");
+  const [moved, setMoved] = useState<{
+    index: number;
+    id: string;
+    name: string;
+  } | null>(null);
   const day = days[dayIndex] ?? days[0];
   const stops = day.activities;
   const current = stops.find((stop) => stop.id === selected) ?? stops[0];
   const image = images[current?.id];
   const hasMap = stops.some(hasFiniteCoordinates);
   const showMap = map && hasMap;
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  function stepStop(step: number) {
+    select(
+      stops[(stops.indexOf(current) + step + stops.length) % stops.length].id,
+    );
+  }
+  const tools = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!panel) return;
+    const close = (event: PointerEvent) => {
+      if (!tools.current?.contains(event.target as Node)) setPanel(null);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        tools.current
+          ?.querySelector<HTMLButtonElement>('[aria-expanded="true"]')
+          ?.focus();
+        setPanel(null);
+      }
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [panel]);
   const activeRow = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    activeRow.current?.scrollIntoView({ block: "nearest" });
-  }, [current, panel]);
+    activeRow.current?.scrollIntoView({
+      block: "nearest",
+      behavior: reduced ? "instant" : "smooth",
+    });
+  }, [current, reduced]);
   const money = (value: number) =>
     currency + (currency.length > 1 ? " " : "") + value.toLocaleString();
   const hasCosts = days.some((d) =>
@@ -66,22 +105,22 @@ export default function DayGuide({
   function select(id: string) {
     setSelected(id);
     setPanel(null);
-    setMessage("");
+    setMoved(null);
   }
 
   function moveTo(target: number) {
     const nextDays = moveStop(days, day, current, target);
     onUpdate?.({ ...itinerary, days: nextDays });
     select("");
-    setMessage(`${current.location} moved to Day ${days[target].day}`);
+    setMoved({ index: target, id: current.id, name: current.location });
   }
 
   return (
     <section className="guide" aria-label="Day view">
       <div className="guide-plan">
         <div className="guide-heading">
-          <div className="guide-actions">{actions}</div>
           <h1>{destination}</h1>
+          <div className="guide-actions">{actions}</div>
           <nav aria-label="Trip days">
             {days.map((d, i) => (
               <button
@@ -92,13 +131,21 @@ export default function DayGuide({
                   select("");
                 }}
               >
+                {day === d && (
+                  <motion.i layoutId="day-pill" transition={slide} />
+                )}
                 Day {d.day}
               </button>
             ))}
           </nav>
         </div>
         <div className="guide-scroll" key={day.day}>
-          <h2>{day.theme}</h2>
+          <div className="day-theme">
+            <h2>{day.theme}</h2>
+            <span>
+              {stops.length} {stops.length === 1 ? "stop" : "stops"}
+            </span>
+          </div>
           <ol>
             {stops.map((stop, i) => (
               <li key={stop.id}>
@@ -107,6 +154,9 @@ export default function DayGuide({
                   onClick={() => select(stop.id)}
                   aria-pressed={current === stop}
                 >
+                  {current === stop && (
+                    <motion.i layoutId="stop-highlight" transition={slide} />
+                  )}
                   <b>{i + 1}</b>
                   {images[stop.id] ? (
                     <img alt="" src={images[stop.id].url} />
@@ -130,8 +180,28 @@ export default function DayGuide({
           </ol>
           {!current && <p>No stops planned for this day.</p>}
         </div>
-        <div className="guide-bottom">
-          <p role="status">{message}</p>
+        <div className="guide-bottom" ref={tools}>
+          <p role="status">
+            {moved &&
+              !panel &&
+              days[moved.index]?.activities.some(
+                (stop) => stop.id === moved.id,
+              ) && (
+                <>
+                  <span>
+                    {moved.name} moved to Day {days[moved.index].day}
+                  </span>
+                  <button
+                    onClick={() => {
+                      setDayIndex(moved.index);
+                      select(moved.id);
+                    }}
+                  >
+                    View stop <ChevronRight size={14} />
+                  </button>
+                </>
+              )}
+          </p>
           {panel === "move" && current && (
             <div className="guide-move">
               <strong>Move {current.location} to</strong>
@@ -140,6 +210,11 @@ export default function DayGuide({
                   d !== day && (
                     <button key={d.day} onClick={() => moveTo(i)}>
                       Day {d.day}
+                      <span>
+                        {d.activities.length}{" "}
+                        {d.activities.length === 1 ? "stop" : "stops"}
+                      </span>
+                      <ChevronRight size={17} />
                     </button>
                   ),
               )}
@@ -207,16 +282,25 @@ export default function DayGuide({
         )}
         {current && (
           <>
-            {!showMap && image && (
-              <img
-                className="guide-photo"
-                key={"photo-" + current.id}
-                src={image.url}
-                alt=""
-              />
-            )}
+            <AnimatePresence initial={false}>
+              {!showMap && image && (
+                <motion.img
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: reduced ? 0 : 0.38 }}
+                  className="guide-photo"
+                  key={"photo-" + current.id}
+                  src={image.url}
+                  alt=""
+                />
+              )}
+            </AnimatePresence>
             <div className="guide-switch">
               <button aria-pressed={!showMap} onClick={() => setMap(false)}>
+                {!showMap && (
+                  <motion.i layoutId="mode-pill" transition={slide} />
+                )}
                 <Camera size={17} />
                 {image ? "Photo" : "Details"}
               </button>
@@ -225,38 +309,56 @@ export default function DayGuide({
                 disabled={!hasMap}
                 onClick={() => setMap(true)}
               >
+                {showMap && (
+                  <motion.i layoutId="mode-pill" transition={slide} />
+                )}
                 <MapIcon size={17} />
                 Map
               </button>
             </div>
             {!showMap && (
-              <div className="guide-caption">
+              <div
+                className="guide-caption"
+                onTouchStart={(e) => {
+                  const t = e.touches[0];
+                  touch.current =
+                    e.touches.length === 1
+                      ? { x: t.clientX, y: t.clientY }
+                      : null;
+                }}
+                onTouchEnd={(e) => {
+                  if (!touch.current) return;
+                  const t = e.changedTouches[0],
+                    dx = t.clientX - touch.current.x,
+                    dy = t.clientY - touch.current.y;
+                  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5)
+                    stepStop(dx < 0 ? 1 : -1);
+                  touch.current = null;
+                }}
+              >
                 <div>
                   <span>
                     {current.time} · Stop {stops.indexOf(current) + 1} of{" "}
                     {stops.length}
                   </span>
-                  <div className="guide-arrows">
-                    {[-1, 1].map((step) => (
-                      <button
-                        key={step}
-                        aria-label={step < 0 ? "Previous stop" : "Next stop"}
-                        onClick={() =>
-                          select(
-                            stops[
-                              (stops.indexOf(current) + step + stops.length) %
-                                stops.length
-                            ].id,
-                          )
-                        }
-                      >
-                        {step < 0 ? <ChevronLeft /> : <ChevronRight />}
-                      </button>
-                    ))}
-                  </div>
+                  {stops.length > 1 && (
+                    <div className="guide-arrows">
+                      {[-1, 1].map((step) => (
+                        <button
+                          key={step}
+                          aria-label={step < 0 ? "Previous stop" : "Next stop"}
+                          onClick={() => stepStop(step)}
+                        >
+                          {step < 0 ? <ChevronLeft /> : <ChevronRight />}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <h2 key={current.id}>{current.location}</h2>
-                <p>{current.description}</p>
+                <section key={current.id} aria-live="polite">
+                  <h2>{current.location}</h2>
+                  <p>{current.description}</p>
+                </section>
                 {image && (
                   <small>
                     <a

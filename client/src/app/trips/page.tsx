@@ -1,9 +1,12 @@
 "use client";
 
 import SavedTripCard from "@/components/ui/SavedTripCard";
-import Surface from "@/components/ui/Surface";
-import { PageLoading } from "@/components/ui/PageLoading";
-import { useAppAuth, useAppHeaderState } from "@/entities/auth/model/AuthProvider";
+import Link from "next/link";
+import { Loader2, Plus } from "lucide-react";
+import {
+  useAppAuth,
+  useAppHeaderState,
+} from "@/entities/auth/model/AuthProvider";
 import { TripsProvider, useTrips } from "@/entities/trip/model/tripsContext";
 import { hasFiniteCoordinates } from "@/lib/coordinates";
 import {
@@ -13,12 +16,7 @@ import {
 import type { Activity, TravelItinerary, TripSession } from "@/types";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import React, {
-  startTransition,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import React, { startTransition, useEffect, useMemo, useState } from "react";
 
 const formatTripDate = (value: string) =>
   new Intl.DateTimeFormat("en-US", {
@@ -117,32 +115,23 @@ function SavedTripsContent() {
   }, [tripsNeedingImages]);
 
   return (
-    <div className="relative h-full overflow-y-auto scrollbar-themed">
-      <div className="fixed inset-0 z-0">
-        <img
-          src="https://images.unsplash.com/photo-1563085463-3761d7041366?q=80&w=2340&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-          alt="Nature landscape"
-          className="h-full w-full object-cover object-center"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/35 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-black/30" />
-      </div>
-
-      <div className="relative z-10 mx-auto max-w-5xl px-4 pb-8 pt-[6rem] sm:px-6 sm:pt-[6.5rem] lg:px-8 lg:pt-[7rem]">
-        <div className="mb-6">
-          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.22em] text-white/60">
-            Your itineraries
-          </p>
-          <h1 className="mt-2 text-2xl font-semibold leading-[1.1] tracking-tight text-white drop-shadow-lg sm:text-3xl">
-            Saved trips
+    <div className="h-full overflow-y-auto bg-white px-[var(--edge)] pb-12 pt-[110px] text-zinc-900">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-8 flex items-center justify-between">
+          <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">
+            My trips
           </h1>
-          <p className="mt-2 text-sm leading-6 text-white/75 drop-shadow-sm sm:text-base">
-            Keep multiple trips in progress and pick up where you left off.
-          </p>
+          <Link
+            href="/"
+            className="flex items-center gap-2 rounded-full bg-zinc-900 px-5 py-3 text-sm font-medium !text-white"
+          >
+            <Plus size={17} /> New trip
+          </Link>
         </div>
-
         {isLoadingTrips ? (
-          <PageLoading label="Loading your trips…" />
+          <p role="status" className="flex items-center gap-2 text-zinc-600">
+            <Loader2 className="animate-spin" size={19} /> Loading your trips…
+          </p>
         ) : trips.length ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {trips.map((trip, index) => {
@@ -166,7 +155,7 @@ function SavedTripsContent() {
                     trip={trip}
                     coverImage={coverImage}
                     badgeText={country || "Saved trip"}
-                    metadataLabel={`${itinerary?.totalDays ?? 0} day plan`}
+                    metadataLabel={`${itinerary?.totalDays ?? trip.totalDays} day plan`}
                     metadataSecondary={`Updated ${formatTripDate(trip.updatedAt)}`}
                     stopCountLabel={formatStopCountLabel(stopCount)}
                     onOpen={() => {
@@ -183,20 +172,24 @@ function SavedTripsContent() {
             })}
           </div>
         ) : (
-          <Surface
-            as="div"
-            variant="dashed"
-            radius="xl"
-            className="px-5 py-10 text-center border border-white/10 bg-white/5 backdrop-blur-sm"
+          <Link
+            href="/demo"
+            className="relative flex min-h-72 items-end overflow-hidden rounded-3xl bg-black p-8"
           >
-            <p className="font-display text-[1.7rem] leading-none tracking-[-0.04em] text-white drop-shadow-lg">
-              Your trip shelf is empty.
-            </p>
-            <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-white/75 drop-shadow-sm">
-              The first itinerary you generate will stay here so you can jump
-              back in without reopening a menu.
-            </p>
-          </Surface>
+            <img
+              src="/kyoto/kyoto.webp"
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover opacity-70"
+            />
+            <span className="relative text-white">
+              <strong className="block text-2xl tracking-tight">
+                No trips yet
+              </strong>
+              <span className="mt-2 block underline underline-offset-4">
+                Explore three days in Kyoto
+              </span>
+            </span>
+          </Link>
         )}
       </div>
     </div>
