@@ -40,6 +40,7 @@ import {
   DAY_MARKER_COLORS,
   WorkspaceTab,
 } from "./itinerary/constants";
+import DayGuide from "./itinerary/DayGuide";
 import { PageLoading } from "./ui/PageLoading";
 
 const ItineraryPlanView = lazy(() => import("./itinerary/ItineraryPlanView"));
@@ -58,7 +59,7 @@ interface ItineraryResultProps {
   className?: string;
   headerActions?: React.ReactNode;
   onUpdate?: (updatedItinerary: TravelItinerary) => void;
-  onWorkspaceTabChange?: (tab: WorkspaceTab) => void;
+  onWorkspaceTabChange?: (tab: WorkspaceTab | "guide") => void;
 }
 
 const ItineraryResult: React.FC<ItineraryResultProps> = ({
@@ -68,6 +69,7 @@ const ItineraryResult: React.FC<ItineraryResultProps> = ({
   onUpdate,
   onWorkspaceTabChange,
 }) => {
+  const [guide, setGuide] = useState(itinerary.days.length > 0);
   const [activeDragId, setActiveDragId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("itinerary");
   const [selectedActivityId, setSelectedActivityId] = useState<
@@ -103,8 +105,8 @@ const ItineraryResult: React.FC<ItineraryResultProps> = ({
   useEffect(() => clearSectionScrollLock, [clearSectionScrollLock]);
 
   useEffect(() => {
-    onWorkspaceTabChange?.(activeTab);
-  }, [activeTab, onWorkspaceTabChange]);
+    onWorkspaceTabChange?.(guide ? "guide" : activeTab);
+  }, [activeTab, guide, onWorkspaceTabChange]);
 
   useEffect(() => {
     setActiveSectionId(activeTab === "notes" ? "notes" : "overview");
@@ -607,7 +609,13 @@ const ItineraryResult: React.FC<ItineraryResultProps> = ({
     return () => {
       scrollContainer.removeEventListener("scroll", updateActiveSection);
     };
-  }, [activeTab, clearSectionScrollLock, localItinerary.days, scrollToSection]);
+  }, [
+    activeTab,
+    clearSectionScrollLock,
+    guide,
+    localItinerary.days,
+    scrollToSection,
+  ]);
 
   const handleSectionSelect = useCallback(
     (sectionId: string) => {
@@ -635,6 +643,24 @@ const ItineraryResult: React.FC<ItineraryResultProps> = ({
     [activeTab, scrollToSection],
   );
 
+  if (guide && localItinerary.days.length) {
+    return (
+      <DayGuide
+        itinerary={localItinerary}
+        images={activityImages}
+        onUpdate={onUpdate}
+        actions={
+          <>
+            <button onClick={() => setGuide(false)}>
+              {onUpdate ? "Edit trip & notes" : "Full itinerary"}
+            </button>
+            {headerActions}
+          </>
+        }
+      />
+    );
+  }
+
   return (
     <div
       className={`flex w-full min-h-0 flex-col overflow-hidden lg:flex-row ${className}`}
@@ -656,7 +682,14 @@ const ItineraryResult: React.FC<ItineraryResultProps> = ({
             className="relative z-10 min-h-0 min-w-0 flex-1 overflow-y-auto scrollbar-themed overflow-x-hidden"
           >
             <ItineraryHeader
-              actions={headerActions}
+              actions={
+                <div className="flex items-center gap-3 text-white">
+                  {localItinerary.days.length > 0 && (
+                    <button onClick={() => setGuide(true)}>Day view</button>
+                  )}
+                  {headerActions}
+                </div>
+              }
               currency={localItinerary.currency}
               destination={localItinerary.destination}
               journaledDaysCount={journaledDaysCount}
@@ -706,9 +739,7 @@ const ItineraryResult: React.FC<ItineraryResultProps> = ({
       <div className="relative z-10 hidden h-[20rem] shrink-0 border-t border-white/15 bg-black/25 backdrop-blur-sm md:block lg:h-auto lg:min-h-0 lg:w-[46vw] lg:min-w-[28rem] lg:max-w-[46vw] lg:border-l lg:border-t-0 xl:w-[44vw] xl:max-w-[44vw]">
         <ItinerarySidePanel activeTab={activeTab} itinerary={localItinerary}>
           <Suspense
-            fallback={
-              <PageLoading className="h-full" label="Loading map..." />
-            }
+            fallback={<PageLoading className="h-full" label="Loading map..." />}
           >
             <WorldMap
               pins={mapPins}

@@ -1,15 +1,17 @@
 import type { User } from "@supabase/supabase-js";
 import { AnimatePresence, motion } from "framer-motion";
-import { LogOut, Plus, UserRound } from "lucide-react";
+import { LogOut, Compass, Luggage, Map, UserRound } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import Button from "./Button";
+import "./navigation.css";
 import Surface from "./Surface";
 
 const APP_LOGO_SRC = "/logo.svg";
 
 export interface AppHeaderProps {
   /**
-   * Currently authenticated user. If null, only logo/branding shows (no nav/profile).
+   * Currently authenticated user, if any.
    */
   authUser: User | null;
 
@@ -21,7 +23,7 @@ export interface AppHeaderProps {
   /**
    * Which page is currently active. Controls which nav buttons are shown.
    */
-  activePage?: "home" | "trips";
+  activePage?: "home" | "trips" | "demo";
 
   /**
    * Display name for the currently authenticated user.
@@ -101,155 +103,129 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
   }, [isAccountMenuOpen]);
 
   return (
-    <header
-      className="absolute left-0 right-0 top-0 z-20 w-full border-b border-white/15 bg-black/20 px-4 py-3 backdrop-blur-xl supports-[backdrop-filter]:bg-black/15 sm:px-6 lg:px-8 before:absolute before:inset-0 before:bg-gradient-to-b before:from-white/8 before:to-transparent before:-z-10"
-    >
-      <div className="relative flex min-h-[3.4rem] items-center justify-between gap-3 sm:gap-4">
-        {/* Left: circle logo + wordmark */}
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={onNavigateHome}
-          aria-label="Go to home page"
-          className="flex min-w-0 items-center gap-3 rounded-xl px-3 py-1 text-left hover:bg-primary"
+    <header className="poreia-nav">
+      <button
+        className="brand"
+        type="button"
+        onClick={onNavigateHome}
+        aria-label="Go to home page"
+      >
+        <img src={APP_LOGO_SRC} alt="" width={36} height={36} />
+        Poreia
+      </button>
+      <nav aria-label="Main">
+        <Link
+          href="/"
+          aria-current={activePage === "home" ? "page" : undefined}
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
-            <img
-              src={APP_LOGO_SRC}
-              alt=""
-              aria-hidden="true"
-              className="h-5 w-5 object-contain"
-            />
-          </div>
+          <Compass /> <span>Plan a trip</span>
+        </Link>
+        <Link
+          href="/demo"
+          aria-current={activePage === "demo" ? "page" : undefined}
+        >
+          <Map /> <span>Sample trip</span>
+        </Link>
+        <button
+          type="button"
+          onClick={authUser ? onOpenSavedTrips : onSignIn}
+          aria-current={activePage === "trips" ? "page" : undefined}
+        >
+          <Luggage /> <span>My trips</span>
+        </button>
+      </nav>
+      {authUser ? (
+        <div
+          ref={accountMenuRef}
+          className="relative shrink-0 justify-self-end"
+        >
+          <Button
+            type="button"
+            variant="default"
+            size="icon"
+            aria-label="Open account menu"
+            aria-expanded={isAccountMenuOpen}
+            onClick={() => setIsAccountMenuOpen((open) => !open)}
+            className="rounded-full ring-0.5 ring-transparent transition-all hover:ring-primary focus-visible:ring-0 focus-visible:border-transparent sm:h-10 sm:w-10"
+          >
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={`${travelerName} profile`}
+                className="h-10 w-10 rounded-full object-cover sm:h-9 sm:w-9"
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-orange-100 text-sm font-semibold text-orange-900 sm:h-9 sm:w-9">
+                {fallbackInitial}
+              </span>
+            )}
+          </Button>
 
-          <p className="text-[1.25rem] tracking-normal text-white sm:text-[1.45rem]">
-            Poreia
-          </p>
-        </Button>
-
-        {/* Right: New Trip + Saved trips + profile */}
-        <div className="flex shrink-0 items-center justify-end gap-3">
-          {authUser ? (
-            <>
-              {activePage !== "home" ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={onNavigateHome}
-                  className="hidden rounded-xl border border-white/25 bg-white/10 px-4 text-white hover:bg-primary hover:border-primary hover:text-white sm:inline-flex sm:items-center sm:gap-1.5"
+          <AnimatePresence>
+            {isAccountMenuOpen ? (
+              <motion.div
+                key="account-menu"
+                initial={{ opacity: 0, scale: 0.95, y: -6 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95, y: -6 }}
+                transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                className="absolute right-0 top-[calc(100%+1rem)] z-30"
+                style={{ transformOrigin: "top right" }}
+              >
+                <Surface
+                  variant="glass"
+                  padding="none"
+                  radius="lg"
+                  className="isolate min-w-[12rem] overflow-hidden bg-black/60 p-2 shadow-[0_24px_48px_rgba(120,78,42,0.18)] backdrop-blur-[40px] backdrop-saturate-200 supports-[backdrop-filter]:bg-black/50 before:absolute before:inset-0 before:rounded-[inherit] before:bg-gradient-to-b before:from-white/12 before:via-white/5 before:to-transparent before:-z-10"
                 >
-                  <Plus size={14} />
-                  New Trip
-                </Button>
-              ) : null}
+                  <div className="relative z-10 border-b border-[rgba(237,225,211,0.92)] px-3 pb-2 pt-1">
+                    <p className="truncate text-sm font-semibold text-white">
+                      {travelerName}
+                    </p>
+                    {authUser.email ? (
+                      <p className="truncate text-xs text-white">
+                        {authUser.email}
+                      </p>
+                    ) : null}
+                  </div>
 
-              {activePage !== "trips" ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={onOpenSavedTrips}
-                  className="inline-flex items-center rounded-xl border border-white/25 bg-white/10 px-3 text-sm text-white hover:border-primary hover:bg-primary hover:text-white sm:gap-2 sm:px-4 sm:text-base"
-                >
-                  Saved trips
-                </Button>
-              ) : null}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      setIsAccountMenuOpen(false);
+                      onOpenProfile();
+                    }}
+                    className="relative z-10 mt-2 w-full justify-start rounded-[0.8rem] text-white hover:bg-white/15 hover:text-white"
+                  >
+                    <UserRound size={15} />
+                    Profile
+                  </Button>
 
-              <div ref={accountMenuRef} className="relative shrink-0">
-                <Button
-                  type="button"
-                  variant="default"
-                  size="icon"
-                  aria-label="Open account menu"
-                  aria-expanded={isAccountMenuOpen}
-                  onClick={() => setIsAccountMenuOpen((open) => !open)}
-                  className="rounded-full ring-0.5 ring-transparent transition-all hover:ring-primary focus-visible:ring-0 focus-visible:border-transparent sm:h-10 sm:w-10"
-                >
-                  {avatarUrl ? (
-                    <img
-                      src={avatarUrl}
-                      alt={`${travelerName} profile`}
-                      className="h-10 w-10 rounded-full object-cover sm:h-9 sm:w-9"
-                      referrerPolicy="no-referrer"
-                    />
-                  ) : (
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-sm font-semibold text-white sm:h-9 sm:w-9">
-                      {fallbackInitial}
-                    </span>
-                  )}
-                </Button>
-
-                <AnimatePresence>
-                  {isAccountMenuOpen ? (
-                    <motion.div
-                      key="account-menu"
-                      initial={{ opacity: 0, scale: 0.95, y: -6 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.95, y: -6 }}
-                      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                      className="absolute right-0 top-[calc(100%+1rem)] z-30"
-                      style={{ transformOrigin: "top right" }}
-                    >
-                      <Surface
-                        variant="glass"
-                        padding="none"
-                        radius="lg"
-                        className="isolate min-w-[12rem] overflow-hidden bg-black/60 p-2 shadow-[0_24px_48px_rgba(120,78,42,0.18)] backdrop-blur-[40px] backdrop-saturate-200 supports-[backdrop-filter]:bg-black/50 before:absolute before:inset-0 before:rounded-[inherit] before:bg-gradient-to-b before:from-white/12 before:via-white/5 before:to-transparent before:-z-10"
-                      >
-                        <div className="relative z-10 border-b border-[rgba(237,225,211,0.92)] px-3 pb-2 pt-1">
-                          <p className="truncate text-sm font-semibold text-white">
-                            {travelerName}
-                          </p>
-                          {authUser.email ? (
-                            <p className="truncate text-xs text-white">
-                              {authUser.email}
-                            </p>
-                          ) : null}
-                        </div>
-
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          onClick={() => {
-                            setIsAccountMenuOpen(false);
-                            onOpenProfile();
-                          }}
-                          className="relative z-10 mt-2 w-full justify-start rounded-[0.8rem] text-white hover:bg-white/15 hover:text-white"
-                        >
-                          <UserRound size={15} />
-                          Profile
-                        </Button>
-
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          onClick={async () => {
-                            setIsAccountMenuOpen(false);
-                            await onSignOut();
-                          }}
-                          disabled={isAuthBusy}
-                          className="relative z-10 mt-1 w-full justify-start rounded-[0.8rem] text-white hover:bg-white/15 hover:text-white"
-                        >
-                          <LogOut size={15} />
-                          Sign out
-                        </Button>
-                      </Surface>
-                    </motion.div>
-                  ) : null}
-                </AnimatePresence>
-              </div>
-            </>
-          ) : onSignIn ? (
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={onSignIn}
-              className="rounded-xl border border-white/25 bg-white/10 px-4 text-white hover:bg-primary hover:border-primary hover:text-white"
-            >
-              Sign in
-            </Button>
-          ) : null}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={async () => {
+                      setIsAccountMenuOpen(false);
+                      await onSignOut();
+                    }}
+                    disabled={isAuthBusy}
+                    className="relative z-10 mt-1 w-full justify-start rounded-[0.8rem] text-white hover:bg-white/15 hover:text-white"
+                  >
+                    <LogOut size={15} />
+                    Sign out
+                  </Button>
+                </Surface>
+              </motion.div>
+            ) : null}
+          </AnimatePresence>
         </div>
-      </div>
+      ) : onSignIn ? (
+        <button className="nav-signin" onClick={onSignIn}>
+          Sign in
+        </button>
+      ) : null}
     </header>
   );
 };

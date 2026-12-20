@@ -1,178 +1,202 @@
 "use client";
 
-import Button from "@/components/ui/Button";
-import SearchPromptBar from "@/components/ui/SearchPromptBar";
+import Link from "next/link";
+import {
+  ArrowUpRight,
+  ArrowRight,
+  CalendarDays,
+  ChevronDown,
+  MapPin,
+  UsersRound,
+  LoaderCircle,
+} from "lucide-react";
 import { SUGGESTED_PROMPTS } from "@/constants";
 import { useAppHeaderState } from "@/entities/auth/model/AuthProvider";
 import { TripsProvider, useTrips } from "@/entities/trip/model/tripsContext";
-import { motion } from "framer-motion";
-import { MoveUpRight, Search } from "lucide-react";
+import "./planner.css";
 import { useRouter } from "next/navigation";
-import React, { useState } from "react";
-
-const SEARCH_OVERLAY_IMAGE =
-  "https://images.pexels.com/photos/1261728/pexels-photo-1261728.jpeg?auto=compress&cs=tinysrgb&w=2560&q=80";
+import React, { useRef, useState } from "react";
 
 interface HomePageContentProps {
   onSearch: (prompt: string) => void;
   isSearching?: boolean;
 }
 
-function HomePageContent({ onSearch, isSearching = false }: HomePageContentProps) {
-  const [query, setQuery] = useState("");
-  const [isFocused, setIsFocused] = useState(false);
-  const searchHintId = "trip-search-input-hint";
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmedQuery = query.trim();
-    if (!trimmedQuery) {
-      return;
+function HomePageContent({
+  onSearch,
+  isSearching = false,
+}: HomePageContentProps) {
+  const input = useRef<HTMLTextAreaElement>(null);
+  const [query, setQuery] = useState(() => {
+    try {
+      return sessionStorage.getItem("poreia-draft") || "";
+    } catch {
+      return "";
     }
-
-    onSearch(trimmedQuery);
-    setIsFocused(false);
-  };
-
-  const handleSuggestionClick = (suggestion: string) => {
-    if (isSearching) {
-      return;
-    }
-
-    setQuery(suggestion);
-    onSearch(suggestion);
-    setIsFocused(false);
-  };
+  });
+  React.useEffect(() => {
+    try {
+      sessionStorage.removeItem("poreia-draft");
+    } catch {}
+  }, []);
+  const [length, setLength] = useState("");
+  const [people, setPeople] = useState("");
+  const ideas = [
+    ["Tokyo", "5 days", "Street food"],
+    ["Paris", "Weekend", "For two"],
+    ["Patagonia", "7 days", "Hiking"],
+    ["Milan", "3 days", "Shopping"],
+  ];
 
   return (
-    <div className="h-full overflow-y-auto scrollbar-themed">
-      <section className="relative flex h-auto min-h-screen sm:h-screen md:h-[100dvh] flex-col overflow-hidden">
-        <div className="absolute inset-0 z-0">
-          <img
-            src={SEARCH_OVERLAY_IMAGE}
-            alt="Mountain Landscape"
-            className="h-full w-full object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/30 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-black/20" />
-        </div>
-
-        <main className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col items-center justify-center px-4 py-4 pt-[4rem] text-center sm:px-6 sm:py-6 sm:pt-[4.5rem] md:px-12 md:py-8 md:pt-[5rem] lg:px-24">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="mb-4 flex max-w-3xl flex-col items-center sm:mb-6 md:mb-8"
+    <section className="planner">
+      <div className="planner-hero">
+        <div className="planner-main">
+          <h1>Where to next?</h1>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!query.trim()) {
+                input.current?.focus();
+                return;
+              }
+              if (!isSearching)
+                onSearch(
+                  [query.trim(), length, people].filter(Boolean).join(", "),
+                );
+            }}
+            aria-busy={isSearching}
           >
-            <h1 className="mb-3 text-3xl font-semibold leading-[1.1] tracking-tight text-white drop-shadow-lg sm:mb-4 sm:text-5xl md:text-6xl lg:text-7xl">
-              Start with one clear idea.
-            </h1>
-            <p className="max-w-2xl text-sm font-light leading-relaxed text-white/90 drop-shadow-md sm:text-base md:text-lg md:leading-relaxed lg:text-xl">
-              Tell Poreia where you want to go, what kind of trip you want, or
-              how much you want to spend.
-            </p>
-          </motion.div>
-
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2, ease: "easeOut" }}
-            className={`w-full max-w-4xl rounded-2xl sm:rounded-[2rem] border border-white/20 bg-white/10 p-4 shadow-2xl backdrop-blur-xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:p-5 md:p-7 ${
-              isFocused ? "sm:scale-[1.005]" : ""
-            }`}
-          >
-            <div className="mb-3 text-center sm:mb-4">
-              <h2 className="mb-0.5 text-xs font-bold tracking-[0.15em] text-white/80 uppercase sm:mb-1">
-                Where should we start?
-              </h2>
-              <p className="text-xs text-white/90 sm:text-sm">
-                One sentence is enough.
-              </p>
-            </div>
-
-            <form
-              onSubmit={handleSubmit}
-              aria-busy={isSearching}
-              className="space-y-2.5 sm:space-y-3"
-            >
-              <div className="w-full">
-                <SearchPromptBar
-                  aria-describedby={searchHintId}
+            <textarea
+              id="trip-search-input"
+              aria-label="Describe your trip"
+              rows={2}
+              ref={input}
+              placeholder="A long weekend in Kyoto with temples, tea and street food…"
+              value={query}
+              disabled={isSearching}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Enter" &&
+                  !event.shiftKey &&
+                  !event.nativeEvent.isComposing
+                ) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
+            />
+            <div className="planner-controls">
+              <label>
+                <CalendarDays />
+                {length || "Duration"}
+                <ChevronDown />
+                <select
+                  aria-label="Trip duration"
                   disabled={isSearching}
-                  id="trip-search-input"
-                  isLoading={isSearching}
-                  label="Where should we start?"
-                  leadingIcon={<Search size={18} />}
-                  loadingLabel="Planning…"
-                  onFocusStateChange={setIsFocused}
-                  onValueChange={setQuery}
-                  placeholder="3 relaxed days in Lisbon with ocean views and late dinners"
-                  submitLabel="Start planning"
-                  value={query}
-                />
-              </div>
-
-              {isSearching ? (
-                <p
-                  id={searchHintId}
-                  role="status"
-                  aria-live="polite"
-                  className="loading-status text-center text-xs text-white/70 sm:text-sm"
+                  value={length}
+                  onChange={(e) => setLength(e.target.value)}
                 >
-                  <span
-                    className="loading-status-copy"
-                    data-text="Generation might take a while. Hang tight while Poreia builds the first draft."
-                  >
-                    Plan generation might take a while, hang tight
-                  </span>
-                  <span aria-hidden="true" className="loading-ellipsis">
-                    <span>.</span>
-                    <span>.</span>
-                    <span>.</span>
-                  </span>
-                </p>
-              ) : (
-                <p
-                  id={searchHintId}
-                  className="text-center text-xs text-white/70 sm:text-sm"
-                >
-                  Start with the destination, tone, timing, or budget.
-                </p>
-              )}
-
-              <div className="w-full">
-                <h3 className="mb-2.5 text-center text-xs font-bold tracking-[0.15em] text-white/80 uppercase sm:mb-3">
-                  Try one of these
-                </h3>
-                <div className="space-y-2 sm:space-y-2.5 md:grid md:grid-cols-2 md:gap-3">
-                  {SUGGESTED_PROMPTS.slice(0, 4).map((prompt) => (
-                    <Button
-                      key={prompt}
-                      type="button"
-                      variant="ghost"
-                      onClick={() => handleSuggestionClick(prompt)}
-                      disabled={isSearching}
-                      className="group h-auto w-full justify-start whitespace-normal rounded-lg py-2.5 px-3 text-left text-xs sm:rounded-xl sm:text-[0.9rem] border border-white/20 bg-white/10 hover:bg-white/20 hover:border-white/35"
-                    >
-                      <span className="shrink-0 text-white/50 transition-colors duration-150 group-hover:text-white/80">
-                        <MoveUpRight
-                          size={12}
-                          strokeWidth={2.5}
-                          className="sm:w-[14px] sm:h-[14px]"
-                        />
-                      </span>
-                      <span className="font-medium leading-snug text-white/90 group-hover:text-white">
-                        {prompt}
-                      </span>
-                    </Button>
+                  <option value="">Flexible duration</option>
+                  {Array.from({ length: 14 }, (_, i) => (
+                    <option key={i}>
+                      {i + 1} {i ? "days" : "day"}
+                    </option>
                   ))}
-                </div>
-              </div>
-            </form>
-          </motion.div>
-        </main>
-      </section>
-    </div>
+                </select>
+              </label>
+              <label>
+                <UsersRound />
+                {people || "Travelers"}
+                <ChevronDown />
+                <select
+                  aria-label="Travelers"
+                  disabled={isSearching}
+                  value={people}
+                  onChange={(e) => setPeople(e.target.value)}
+                >
+                  <option value="">Any group size</option>
+                  {Array.from({ length: 10 }, (_, i) => (
+                    <option key={i}>
+                      {i + 1} {i ? "travelers" : "traveler"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="submit"
+                disabled={isSearching}
+                aria-label={isSearching ? "Planning…" : "Plan my trip"}
+              >
+                <span>{isSearching ? "Planning…" : "Plan my trip"}</span>
+                {isSearching ? (
+                  <LoaderCircle className="animate-spin" />
+                ) : (
+                  <ArrowRight />
+                )}
+              </button>
+            </div>
+          </form>
+          {isSearching ? (
+            <p role="status">Building your itinerary…</p>
+          ) : (
+            <Link href="/demo" className="planner-example">
+              <span className="photo-stack">
+                {["grove", "tea", "yasaka"].map((id) => (
+                  <img key={id} src={`/kyoto/${id}.webp`} alt="" />
+                ))}
+              </span>
+              Explore a sample trip <ArrowUpRight size={17} />
+            </Link>
+          )}
+        </div>
+        <a
+          href="/kyoto/credits.txt"
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Kyoto, Japan · Photo credits"
+        >
+          <MapPin size={15} /> Kyoto, Japan
+        </a>
+      </div>
+      <div className="planner-ideas">
+        <h2>Trip ideas</h2>
+        <div>
+          {ideas.map(([city, days, theme], i) => (
+            <button
+              key={city}
+              disabled={isSearching}
+              title={SUGGESTED_PROMPTS[i]}
+              onClick={() => {
+                setQuery(SUGGESTED_PROMPTS[i]);
+                setLength("");
+                setPeople("");
+                input.current?.focus({ preventScroll: true });
+                input.current?.scrollIntoView({
+                  block: "center",
+                  behavior: matchMedia("(prefers-reduced-motion: reduce)")
+                    .matches
+                    ? "instant"
+                    : "smooth",
+                });
+              }}
+            >
+              <span>
+                <img src={`/${city.toLowerCase()}.webp`} alt="" />
+              </span>
+              <strong>
+                {city}
+                <ArrowUpRight size={18} />
+              </strong>
+              <small>
+                {days} · {theme}
+              </small>
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -202,7 +226,16 @@ export default function HomePage() {
   const { authUser, openAuthModal } = useAppHeaderState();
 
   if (!authUser) {
-    return <HomePageContent onSearch={openAuthModal} />;
+    return (
+      <HomePageContent
+        onSearch={(prompt) => {
+          openAuthModal();
+          try {
+            sessionStorage.setItem("poreia-draft", prompt);
+          } catch {}
+        }}
+      />
+    );
   }
 
   return (

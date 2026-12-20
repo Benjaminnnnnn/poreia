@@ -19,7 +19,15 @@ export function AppHeaderBar() {
 
   return (
     <AppHeader
-      activePage={pathname === "/" ? "home" : pathname === "/trips" ? "trips" : undefined}
+      activePage={
+        pathname === "/"
+          ? "home"
+          : pathname === "/trips"
+            ? "trips"
+            : pathname === "/demo"
+              ? "demo"
+              : undefined
+      }
       authUser={authUser}
       isAuthBusy={isAuthBusy}
       travelerName={travelerName}

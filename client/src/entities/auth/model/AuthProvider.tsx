@@ -56,8 +56,7 @@ const AppAuthBroadContext = createContext<AppAuthBroadContextValue | null>(
 
 export const useAppHeaderState = (): AppAuthBroadContextValue => {
   const ctx = use(AppAuthBroadContext);
-  if (!ctx)
-    throw new Error("useAppHeaderState must be used within AuthRoute");
+  if (!ctx) throw new Error("useAppHeaderState must be used within AuthRoute");
   return ctx;
 };
 
@@ -111,80 +110,55 @@ const AuthModal: React.FC<AuthModalProps> = ({
 }) => {
   const prefersReducedMotion = useReducedMotion();
 
+  const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose]);
+    const node = dialog.current!;
+    node.showModal();
+    return () => node.close();
+  }, []);
 
   return (
-    <motion.div
-      initial={prefersReducedMotion ? false : { opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
-      onClick={onClose}
-      role="dialog"
-      aria-modal="true"
+    <dialog
+      ref={dialog}
       aria-label="Sign in to Poreia"
+      onCancel={onClose}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="m-auto w-[min(92vw,420px)] overflow-y-auto rounded-3xl border-0 bg-white text-center text-zinc-900 shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-sm"
     >
       <motion.div
-        initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.96, y: 16 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: 8 }}
-        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-        className="relative flex w-full max-w-[680px] overflow-hidden rounded-3xl bg-white shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.24 }}
+        className="relative"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+          className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white text-zinc-800 transition-colors hover:bg-slate-100 hover:text-slate-600"
         >
           <X size={16} />
         </button>
 
-        <div className="relative hidden w-[42%] flex-col overflow-hidden md:flex">
+        <img
+          src="/kyoto/lanes.webp"
+          alt=""
+          className="h-40 w-full object-cover"
+        />
+        <div className="flex flex-col items-center px-7 pb-9">
           <img
-            src="https://images.pexels.com/photos/1261728/pexels-photo-1261728.jpeg?auto=compress&cs=tinysrgb&w=800&q=80"
+            src="/logo.svg"
             alt=""
-            aria-hidden="true"
-            className="absolute inset-0 h-full w-full object-cover"
+            className="-mt-8 mb-4 size-16 rounded-2xl bg-white p-2 shadow-sm"
           />
-          <div className="absolute inset-0 bg-gradient-to-br from-slate-900/90 via-slate-800/75 to-slate-700/60" />
-          <div className="relative z-10 flex h-full flex-col justify-end p-8 pb-10">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/50">
-              Your itinerary, your way
-            </p>
-            <h2 className="mt-2 text-2xl font-semibold leading-tight text-white">
-              Plan your next adventure with AI
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-white/70">
-              Describe where you want to go. Poreia builds a full itinerary in
-              seconds.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-1 flex-col items-center justify-center px-8 py-12 md:py-16">
-          <div className="mb-8 flex flex-col items-center">
-            <img
-              src="/logo.svg"
-              alt="Poreia"
-              className="mb-4 h-12 w-12 object-contain"
-            />
-            <h1 className="text-xl font-semibold text-slate-900">
-              Welcome to Poreia
-            </h1>
-            <p className="mt-1.5 text-center text-sm text-slate-500">
-              Sign in to start planning your trip
-            </p>
-          </div>
-
+          <h1 className="text-[26px] font-semibold tracking-tight">
+            Welcome to Poreia
+          </h1>
+          <p className="mb-6 mt-2 max-w-[30ch] text-[15px] leading-6 text-zinc-600">
+            Sign in to create a trip and keep your plans in one place.
+          </p>
           <div className="w-full max-w-[260px]">
             <button
               type="button"
@@ -214,7 +188,7 @@ const AuthModal: React.FC<AuthModalProps> = ({
           </div>
         </div>
       </motion.div>
-    </motion.div>
+    </dialog>
   );
 };
 
@@ -223,19 +197,12 @@ const AuthModal: React.FC<AuthModalProps> = ({
 // ============================================================
 
 const AuthLoadingFallback = () => (
-  <section className="relative flex min-h-0 flex-1 flex-col w-full overflow-hidden items-center justify-center">
-    <div className="absolute inset-0 bg-[rgb(18,14,10)]" />
-    <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(217,119,87,0.18),transparent)]" />
-
-    <div className="relative z-10 rounded-[2rem] border border-white/10 bg-white/5 p-8 sm:p-12 shadow-2xl backdrop-blur-xl">
-      <div className="flex flex-col items-center gap-4">
-        <Loader2
-          className="animate-spin text-[#D97757] drop-shadow-lg"
-          size={40}
-        />
-        <p className="text-sm text-white/60">Loading your itinerary…</p>
-      </div>
-    </div>
+  <section className="grid flex-1 place-items-center bg-white" role="status">
+    <img
+      src="/logo.svg"
+      className="size-12 motion-safe:animate-pulse"
+      alt="Loading Poreia…"
+    />
   </section>
 );
 
@@ -289,7 +256,9 @@ const AuthRoute: React.FC<AuthRouteProps> = ({ header, children }) => {
   useEffect(() => {
     let isCancelled = false;
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       const user = session?.user ?? null;
       const syncVersion = authSyncVersionRef.current + 1;
       authSyncVersionRef.current = syncVersion;
