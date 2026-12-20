@@ -20,7 +20,7 @@ import React, {
 
 const ItineraryResult = lazy(() => import("@/components/ItineraryResult"));
 
-type WorkspaceTab = "itinerary" | "notes";
+type WorkspaceTab = "itinerary" | "notes" | "guide";
 
 function TripPageContent({ tripId }: { tripId: string }) {
   const router = useRouter();
@@ -33,7 +33,7 @@ function TripPageContent({ tripId }: { tripId: string }) {
   const isRefining = isRefiningTrip(tripId);
   const [inputValue, setInputValue] = useState("");
   const [activeWorkspaceTab, setActiveWorkspaceTab] =
-    useState<WorkspaceTab>("itinerary");
+    useState<WorkspaceTab>("guide");
   const [isInvitePanelOpen, setIsInvitePanelOpen] = useState(false);
 
   useEffect(() => {
@@ -44,7 +44,7 @@ function TripPageContent({ tripId }: { tripId: string }) {
   }, [router, isLoadingTrips, isRefining, trip]);
 
   useEffect(() => {
-    setActiveWorkspaceTab("itinerary");
+    setActiveWorkspaceTab("guide");
     setIsInvitePanelOpen(false);
   }, [tripId]);
 
@@ -116,7 +116,7 @@ function TripPageContent({ tripId }: { tripId: string }) {
                 </Button>
               }
               itinerary={trip.currentItinerary}
-              onUpdate={handleManualItineraryUpdate}
+              onUpdate={trip.permissions?.canEdit ? handleManualItineraryUpdate : undefined}
               onWorkspaceTabChange={setActiveWorkspaceTab}
               className="h-full w-full bg-transparent shadow-none"
             />

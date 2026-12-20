@@ -102,7 +102,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 
   return (
     <header
-      className="absolute left-0 right-0 top-0 z-20 w-full border-b border-white/15 bg-black/20 px-4 py-3 backdrop-blur-xl supports-[backdrop-filter]:bg-black/15 sm:px-6 lg:px-8 before:absolute before:inset-0 before:bg-gradient-to-b before:from-white/8 before:to-transparent before:-z-10"
+      className="absolute left-0 right-0 top-0 z-30 w-full border-b border-white/15 bg-black/20 px-4 py-3 backdrop-blur-xl supports-[backdrop-filter]:bg-black/15 sm:px-6 lg:px-8 before:absolute before:inset-0 before:bg-gradient-to-b before:from-white/8 before:to-transparent before:-z-10"
     >
       <div className="relative flex min-h-[3.4rem] items-center justify-between gap-3 sm:gap-4">
         {/* Left: circle logo + wordmark */}
@@ -111,7 +111,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           variant="ghost"
           onClick={onNavigateHome}
           aria-label="Go to home page"
-          className="flex min-w-0 items-center gap-3 rounded-xl px-3 py-1 text-left hover:bg-primary"
+          className="flex min-w-0 items-center gap-1 rounded-xl px-1 py-1 text-left hover:bg-white/10"
         >
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
             <img
@@ -122,7 +122,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
             />
           </div>
 
-          <p className="text-[1.25rem] tracking-normal text-white sm:text-[1.45rem]">
+          <p className="font-display text-[1.65rem] tracking-tight text-white">
             Poreia
           </p>
         </Button>

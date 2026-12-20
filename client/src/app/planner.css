@@ -1,0 +1,117 @@
+.planner {
+  height: 100%;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  color: white;
+  padding: 100px 6vw 5vh;
+  background:
+    linear-gradient(90deg, #151412bc, #20181a11 90%),
+    linear-gradient(0deg, #140f15a6, transparent 40%),
+    url(/kyoto/kyoto.webp) 70% center/cover;
+}
+.planner-main {
+  margin: auto 0;
+  padding: 40px 0;
+  width: min(680px, 100%);
+}
+.planner h1 {
+  font: 500 clamp(3rem, 7vw, 6rem)/1.06 var(--font-source-serif);
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.planner p {
+  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  margin: 14px 0 30px;
+}
+.planner form:focus-within {
+  outline: 3px solid white;
+  outline-offset: 4px;
+  border-radius: 60px;
+}
+.planner-ideas,
+.planner-ideas button,
+.planner-footer,
+.planner-example {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.planner-ideas {
+  margin-top: 18px;
+  gap: 8px;
+}
+.planner-ideas button {
+  font-size: 13px;
+  font-weight: 600;
+  gap: 5px;
+  background: #13181966;
+  padding: 9px 13px;
+  border-radius: 30px;
+  border: 1px solid #fff6;
+  transition: background 0.2s;
+}
+.planner-ideas button:hover {
+  background: #151515ba;
+}
+.planner-footer {
+  justify-content: space-between;
+  align-items: end;
+  font-size: 12px;
+}
+.planner-example {
+  padding: 10px 17px 10px 10px;
+  border-radius: 14px;
+  background: #251b1a66;
+  backdrop-filter: blur(18px);
+  font-weight: 500;
+  transition: background 0.25s;
+}
+.planner-example:hover {
+  background: #251b1aa6;
+}
+.planner-example img {
+  width: 64px;
+  height: 68px;
+  border-radius: 9px;
+  object-fit: cover;
+}
+.planner-example strong {
+  display: block;
+  font: 500 21px/1.35 var(--font-source-serif);
+  letter-spacing: -0.02em;
+}
+.planner-example svg {
+  margin-left: 14px;
+  transition: translate 0.3s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .planner-example:hover svg {
+    translate: 3px -3px;
+  }
+}
+@media (max-width: 540px) {
+  .planner {
+    padding-inline: 18px;
+  }
+  .planner-example {
+    width: 100%;
+    gap: 10px;
+  }
+  .planner-example svg {
+    margin-left: auto;
+  }
+  .planner-ideas button {
+    font-size: 12px;
+  }
+}
+.planner form input::placeholder {
+  color: #68635c;
+  opacity: 1;
+}
+@media (max-width: 540px) {
+  .planner {
+    background-position: 79% center;
+  }
+}
